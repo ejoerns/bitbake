@@ -519,6 +519,7 @@ def main(server, eventHandler, params, tf = TerminalFilter):
                         "formatter": "BitBake.logfileFormatter",
                         "level": loglevel,
                         "filename": consolelogfile,
+                        "delay": True,
                     },
                     # Just like verbconsole, anything sent here will go to the
                     # log file, unless it would go to BitBake.consolelog
@@ -528,6 +529,7 @@ def main(server, eventHandler, params, tf = TerminalFilter):
                         "level": 1,
                         "filename": consolelogfile,
                         "filters": ["BitBake.verbconsolelogFilter"],
+                        "delay": True,
                     },
                 },
                 "filters": {
@@ -555,14 +557,6 @@ def main(server, eventHandler, params, tf = TerminalFilter):
                 }
             })
 
-        bb.utils.mkdirhier(os.path.dirname(consolelogfile))
-        loglink = os.path.join(os.path.dirname(consolelogfile), 'console-latest.log')
-        bb.utils.remove(loglink)
-        try:
-           os.symlink(os.path.basename(consolelogfile), loglink)
-        except OSError:
-           pass
-
     # Add the logging domains specified by the user on the command line
     for (domainarg, iterator) in groupby(params.debug_domains):
         dlevel = len(tuple(iterator))
@@ -571,6 +565,15 @@ def main(server, eventHandler, params, tf = TerminalFilter):
         l.setdefault("handlers", []).extend(["BitBake.verbconsole"])
 
     conf = bb.msg.setLoggingConfig(logconfig, logconfigfile)
+
+    if consolelogfile and not params.options.show_environment and not params.options.show_versions:
+        bb.utils.mkdirhier(os.path.dirname(consolelogfile))
+        loglink = os.path.join(os.path.dirname(consolelogfile), 'console-latest.log')
+        bb.utils.remove(loglink)
+        try:
+           os.symlink(os.path.basename(consolelogfile), loglink)
+        except OSError:
+           pass
 
     if sys.stdin.isatty() and sys.stdout.isatty():
         log_exec_tty = True
